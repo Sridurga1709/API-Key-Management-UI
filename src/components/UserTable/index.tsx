@@ -18,10 +18,248 @@ import {
   TextField,
   InputAdornment,
   TableSortLabel,
+  IconButton,
+  Menu,
+  MenuItem,
+  ListItemIcon,
+  ListItemText,
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
+import AddIcon from '@mui/icons-material/Add';
+import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
+import BlockIcon from '@mui/icons-material/Block';
+import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
 import { UserTableProps } from './types';
-import { KeyStatus } from '../../models';
+import { KeyStatus, User } from '../../models';
+
+/**
+ * Action button interface
+ */
+interface ActionButtonProps {
+  user: User;
+  onAddKey?: (user: User) => void;
+  onEditKey?: (user: User) => void;
+  onRevokeKey?: (user: User) => void;
+  onDeleteKey?: (user: User) => void;
+  onDeleteUser?: (user: User) => void;
+  isMobile?: boolean;
+}
+
+/**
+ * Contextual action buttons component
+ */
+const ActionButtons: React.FC<ActionButtonProps> = ({
+  user,
+  onAddKey,
+  onEditKey,
+  onRevokeKey,
+  onDeleteKey,
+  onDeleteUser,
+  isMobile = false,
+}) => {
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const open = Boolean(anchorEl);
+
+  const handleClick = (event: React.MouseEvent<HTMLElement>) => {
+    setAnchorEl(event.currentTarget);
+  };
+
+  const handleClose = () => {
+    setAnchorEl(null);
+  };
+
+  const handleAction = (action: () => void) => {
+    action();
+    handleClose();
+  };
+
+  // Determine available actions based on user API key status
+  const getActions = () => {
+    const actions = [];
+
+    if (!user.apiKey) {
+      // User without API key
+      actions.push({
+        label: 'Add Key',
+        icon: <AddIcon />,
+        onClick: () => onAddKey?.(user),
+        color: 'primary' as const,
+      });
+    } else {
+      // User with API key
+      const { status } = user.apiKey;
+      
+      if (status === 'active') {
+        // Active key: Edit Key, Revoke Key
+        actions.push({
+          label: 'Edit Key',
+          icon: <EditIcon />,
+          onClick: () => onEditKey?.(user),
+          color: 'primary' as const,
+        });
+        actions.push({
+          label: 'Revoke Key',
+          icon: <BlockIcon />,
+          onClick: () => onRevokeKey?.(user),
+          color: 'warning' as const,
+        });
+      } else if (status === 'expired' || status === 'revoked') {
+        // Expired or revoked key: Add Key, Delete Key
+        actions.push({
+          label: 'Add Key',
+          icon: <AddIcon />,
+          onClick: () => onAddKey?.(user),
+          color: 'primary' as const,
+        });
+        actions.push({
+          label: 'Delete Key',
+          icon: <DeleteIcon />,
+          onClick: () => onDeleteKey?.(user),
+          color: 'error' as const,
+        });
+      } else if (status === 'expiring-soon') {
+        // Expiring soon: Edit Key, Revoke Key (same as active)
+        actions.push({
+          label: 'Edit Key',
+          icon: <EditIcon />,
+          onClick: () => onEditKey?.(user),
+          color: 'primary' as const,
+        });
+        actions.push({
+          label: 'Revoke Key',
+          icon: <BlockIcon />,
+          onClick: () => onRevokeKey?.(user),
+          color: 'warning' as const,
+        });
+      }
+    }
+
+    // Always include Delete User action
+    actions.push({
+      label: 'Delete User',
+      icon: <PersonRemoveIcon />,
+      onClick: () => onDeleteUser?.(user),
+      color: 'error' as const,
+    });
+
+    return actions;
+  };
+
+  const actions = getActions();
+
+  if (isMobile) {
+    // Mobile: Show dropdown menu
+    return (
+      <>
+        <IconButton
+          onClick={handleClick}
+          size="small"
+          aria-label="user actions"
+          aria-controls={open ? 'user-actions-menu' : undefined}
+          aria-haspopup="true"
+          aria-expanded={open ? 'true' : undefined}
+        >
+          <MoreVertIcon />
+        </IconButton>
+        <Menu
+          id="user-actions-menu"
+          anchorEl={anchorEl}
+          open={open}
+          onClose={handleClose}
+          MenuListProps={{
+            'aria-labelledby': 'user-actions-button',
+          }}
+          PaperProps={{
+            sx: { minWidth: 150 },
+          }}
+        >
+          {actions.map((action, index) => (
+            <MenuItem
+              key={index}
+              onClick={() => handleAction(action.onClick)}
+              sx={{
+                color: action.color === 'error' ? 'error.main' : 
+                       action.color === 'warning' ? 'warning.main' : 'inherit',
+              }}
+            >
+              <ListItemIcon
+                sx={{
+                  color: 'inherit',
+                }}
+              >
+                {action.icon}
+              </ListItemIcon>
+              <ListItemText>{action.label}</ListItemText>
+            </MenuItem>
+          ))}
+        </Menu>
+      </>
+    );
+  }
+
+  // Desktop: Show inline buttons (max 2 to fit in column)
+  const primaryActions = actions.slice(0, 2);
+  const remainingActions = actions.slice(2);
+
+  return (
+    <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'center' }}>
+      {primaryActions.map((action, index) => (
+        <Tooltip key={index} title={action.label} arrow>
+          <IconButton
+            size="small"
+            onClick={action.onClick}
+            sx={{
+              color: action.color === 'error' ? 'error.main' : 
+                     action.color === 'warning' ? 'warning.main' : 'primary.main',
+            }}
+          >
+            {action.icon}
+          </IconButton>
+        </Tooltip>
+      ))}
+      
+      {remainingActions.length > 0 && (
+        <>
+          <Tooltip title="More actions" arrow>
+            <IconButton
+              onClick={handleClick}
+              size="small"
+              aria-label="more actions"
+            >
+              <MoreVertIcon />
+            </IconButton>
+          </Tooltip>
+          <Menu
+            anchorEl={anchorEl}
+            open={open}
+            onClose={handleClose}
+            PaperProps={{
+              sx: { minWidth: 150 },
+            }}
+          >
+            {remainingActions.map((action, index) => (
+              <MenuItem
+                key={index}
+                onClick={() => handleAction(action.onClick)}
+                sx={{
+                  color: action.color === 'error' ? 'error.main' : 
+                         action.color === 'warning' ? 'warning.main' : 'inherit',
+                }}
+              >
+                <ListItemIcon sx={{ color: 'inherit' }}>
+                  {action.icon}
+                </ListItemIcon>
+                <ListItemText>{action.label}</ListItemText>
+              </MenuItem>
+            ))}
+          </Menu>
+        </>
+      )}
+    </Box>
+  );
+};
 
 /**
  * Get status color based on key status
@@ -456,11 +694,17 @@ const UserTable: React.FC<UserTableProps> = ({
                   </TableCell>
                 )}
 
-                {/* Actions Column - Placeholder for TASK-B003 */}
+                {/* Actions Column */}
                 <TableCell>
-                  <Typography variant="body2" color="text.secondary">
-                    Actions
-                  </Typography>
+                  <ActionButtons
+                    user={user}
+                    onAddKey={_onAddKey}
+                    onEditKey={_onEditKey}
+                    onRevokeKey={_onRevokeKey}
+                    onDeleteKey={_onDeleteKey}
+                    onDeleteUser={_onDeleteUser}
+                    isMobile={isMobile}
+                  />
                 </TableCell>
               </TableRow>
               ))
