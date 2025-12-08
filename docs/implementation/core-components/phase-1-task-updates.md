@@ -211,6 +211,216 @@ src/models/
 7. ✅ Exported all interfaces for external use
 
 ### Next Steps
-Ready to proceed with **TASK-B001: Implement UserTable component with responsive layout**
+✅ Completed - Moving to **TASK-B001: Implement UserTable component with responsive layout**
 
 All interfaces are now in place for the implementation phase!
+
+---
+
+# Implementation: TASK-B001 - Implement UserTable component with responsive layout
+
+## 📋 Task Details
+- **Task ID:** TASK-B001
+- **Component:** core-components
+- **Branch:** core-components/TASK-B001-usertable-responsive
+- **Assignee:** AI Implementation
+- **Status:** Complete
+- **Commit:** 7610650
+
+## 🎯 Acceptance Criteria Checklist
+- [x] Table displays all required columns with proper data formatting
+- [x] Responsive layout adapts correctly across device sizes without horizontal scrolling
+- [x] Status indicators show correct colors and tooltips for key states
+- [x] Permission chips display with proper truncation and hover tooltips
+- [x] Empty state message appears when no users exist
+
+## 🏗️ Implementation Plan
+
+### Step 1: Create MUI Table Structure
+**Files modified:**
+- `src/components/UserTable/index.tsx`
+
+**Changes needed:**
+- Import MUI Table components (Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper)
+- Replace placeholder with full table implementation
+- Add table columns: Username, Key Status, Permissions, Expiry, Actions
+
+### Step 2: Implement Responsive Breakpoint Handling
+**Files modified:**
+- `src/components/UserTable/index.tsx`
+
+**Changes needed:**
+- Use `useTheme` and `useMediaQuery` hooks for responsive behavior
+- Implement mobile breakpoint (sm): show Username + inline status only
+- Implement tablet breakpoint (md): show Username, Key Status, Actions
+- Desktop: show all columns
+
+### Step 3: Add Status Indicators and Permission Chips
+**Files modified:**
+- `src/components/UserTable/index.tsx`
+
+**Changes needed:**
+- Create `getStatusColor()` helper function for color mapping
+- Create `getStatusLabel()` helper function for status text
+- Implement Chip components with proper color coding
+- Add Tooltips for hover information
+- Truncate permissions to 3 chips with "+N more" tooltip
+
+### Step 4: Implement Empty State and Loading States
+**Files modified:**
+- `src/components/UserTable/index.tsx`
+
+**Changes needed:**
+- Add loading state with CircularProgress
+- Add error state with Alert component
+- Add empty state with centered message
+- Properly handle missing API keys ("No Key" display)
+
+### Step 5: Add Sample Data for Testing
+**Files modified:**
+- `src/App.tsx`
+
+**Changes needed:**
+- Create sample users array with various states (active, expired, expiring-soon, no key)
+- Import and render UserTable component
+- Test with sample data
+
+## 📝 Code Changes
+
+### New Files Created
+None - modified existing files
+
+### Modified Files
+- `src/components/UserTable/index.tsx` - Implemented full responsive table component (370 lines added)
+- `src/App.tsx` - Added sample data and UserTable integration
+
+## 🎨 Implementation Details
+
+### Helper Functions Created
+```typescript
+// Status color mapping
+getStatusColor(status: KeyStatus): 'success' | 'error' | 'warning' | 'default'
+
+// Status label formatting
+getStatusLabel(status: KeyStatus): string
+
+// Date formatting
+formatDate(date: Date): string
+```
+
+### Responsive Breakpoints
+- **Mobile (< sm)**: 
+  - Shows: Username (with inline status chip), Actions
+  - Hides: Key Status column, Permissions, Expiry
+  
+- **Tablet (< md)**:
+  - Shows: Username, Key Status, Actions
+  - Hides: Permissions, Expiry
+  
+- **Desktop (≥ md)**:
+  - Shows: All columns (Username, Key Status, Permissions, Expiry, Actions)
+
+### Status Color Mapping
+- **Active**: Green (success)
+- **Expiring Soon**: Yellow (warning)
+- **Expired**: Red (error)
+- **Revoked**: Red (error)
+- **No Key**: Gray text
+
+### Permission Chips Display Logic
+- Shows first 3 permissions as individual chips
+- If more than 3 permissions: displays "+N" chip with tooltip showing remaining permissions
+- Permissions use outlined variant for visual distinction
+
+## 🧪 Testing Strategy
+
+### Manual Testing Performed
+- ✅ Verified table renders with sample data
+- ✅ Tested responsive behavior across breakpoints
+- ✅ Confirmed status indicators show correct colors
+- ✅ Validated permission chips display and truncation
+- ✅ Tested empty state message
+- ✅ Verified loading and error states
+- ✅ Confirmed no TypeScript compilation errors
+- ✅ Development server runs successfully
+
+### Test Scenarios Covered
+1. **Users with active keys**: Green status chip, permissions displayed
+2. **Users with expiring-soon keys**: Yellow status chip
+3. **Users with expired keys**: Red status chip
+4. **Users without keys**: "No Key" text, no chips
+5. **Users with many permissions**: Truncation with "+N" tooltip
+6. **Empty user list**: Centered empty state message
+7. **Responsive layout**: Verified column hiding on mobile/tablet
+
+### Sample Data Used
+- 5 test users with varying states:
+  - john_doe: Active key with READ, WRITE permissions
+  - jane_smith: Expiring-soon key with all 4 permissions (tests truncation)
+  - bob_wilson: Expired key with READ permission
+  - alice_jones: No API key
+  - charlie_brown: Active key with READ, WRITE, DELETE permissions
+
+## 🔍 Code Review Checklist
+
+### Functionality
+- [x] Meets all acceptance criteria
+- [x] Handles edge cases (no key, many permissions, empty list)
+- [x] Proper responsive behavior without horizontal scroll
+- [x] Status indicators show correct colors and tooltips
+
+### Code Quality
+- [x] Follows team coding standards
+- [x] No code duplication (helper functions for reusable logic)
+- [x] Proper naming conventions (camelCase, descriptive names)
+- [x] Component properly typed with TypeScript
+
+### Security
+- [x] No security vulnerabilities (display-only component)
+- [x] Proper handling of undefined apiKey property
+- [x] No exposure of sensitive data
+
+### Documentation
+- [x] Component includes JSDoc comments
+- [x] Helper functions documented
+- [x] Clear variable and function names
+- [x] Implementation documented in phase-1-task-updates.md
+
+## 🚀 Deployment Notes
+- **Database Migrations:** No
+- **Environment Variables:** None
+- **Dependencies:** No new dependencies (uses existing MUI components)
+- **Breaking Changes:** No - backward compatible with UserTableProps interface
+
+## 🔗 Related Links
+- **Technical Spec:** [phase-1-product-spec.md](phase-1-product-spec.md)
+- **Task Breakdown:** [phase-1-development-tasks.md](phase-1-development-tasks.md)
+- **Branch:** core-components/TASK-B001-usertable-responsive
+- **Commit:** 7610650
+
+## 📊 Summary
+
+### What Was Accomplished
+1. ✅ Implemented full MUI Table structure with 5 columns
+2. ✅ Added responsive breakpoint handling (mobile/tablet/desktop)
+3. ✅ Created color-coded status indicators with tooltips
+4. ✅ Implemented permission chips with smart truncation
+5. ✅ Added empty state, loading state, and error state handling
+6. ✅ Integrated with THEME-SYSTEM via useTheme and useMediaQuery
+7. ✅ Created helper functions for status colors, labels, and date formatting
+8. ✅ Added comprehensive sample data for testing in App.tsx
+9. ✅ Verified TypeScript compilation passes without errors
+10. ✅ Tested responsive behavior across all breakpoints
+
+### Key Features Implemented
+- **Responsive Design**: Columns adapt based on screen size
+- **Status Indicators**: Color-coded chips for key status
+- **Permission Display**: Smart truncation with tooltips
+- **Empty States**: Proper handling of no data, loading, and errors
+- **Accessibility**: Tooltips and proper semantic HTML
+- **Performance**: Efficient rendering with MUI optimizations
+
+### Next Steps
+Ready to proceed with **TASK-B002: Add table sorting and filtering functionality**
+
+The table now displays all user data responsively and is ready for sorting/filtering enhancements!
