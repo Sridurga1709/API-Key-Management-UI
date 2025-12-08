@@ -1,9 +1,6 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
-
-interface DrawerFormsProps {
-  // Props will be defined in TASK-A002
-}
+import { DrawerFormsProps } from './types';
 
 /**
  * DrawerForms Component
@@ -13,9 +10,33 @@ interface DrawerFormsProps {
  * 
  * @component
  * @example
- * <DrawerForms />
+ * <DrawerForms mode="create-user" onClose={handleClose} onCreateUser={handleCreate} />
  */
-const DrawerForms: React.FC<DrawerFormsProps> = () => {
+const DrawerForms: React.FC<DrawerFormsProps> = ({
+  mode,
+  user,
+  onClose: _onClose,
+  onCreateUser: _onCreateUser,
+  onAddKey: _onAddKey,
+  onEditKey: _onEditKey,
+  isSubmitting: _isSubmitting = false,
+  submissionError: _submissionError = null,
+  validationErrors: _validationErrors = {},
+  defaultExpiryDays = 90,
+  availablePermissions: _availablePermissions = ['READ', 'WRITE', 'DELETE', 'ADMIN'],
+  drawerWidth: _drawerWidth = 400,
+  enableAnimations: _enableAnimations = true,
+  onValidate: _onValidate,
+}) => {
+  // Runtime validation
+  React.useEffect(() => {
+    if ((mode === 'add-key' || mode === 'edit-key') && !user) {
+      console.error('DrawerForms: user prop is required for add-key and edit-key modes');
+    }
+    if (defaultExpiryDays <= 0) {
+      console.error('DrawerForms: defaultExpiryDays must be a positive number');
+    }
+  }, [mode, user, defaultExpiryDays]);
   return (
     <Box sx={{ p: 2 }}>
       <Typography variant="h5" gutterBottom>
@@ -29,3 +50,4 @@ const DrawerForms: React.FC<DrawerFormsProps> = () => {
 };
 
 export default DrawerForms;
+export type { DrawerFormsProps, DrawerMode } from './types';

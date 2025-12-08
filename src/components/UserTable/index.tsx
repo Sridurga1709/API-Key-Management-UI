@@ -1,9 +1,6 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
-
-interface UserTableProps {
-  // Props will be defined in TASK-A002
-}
+import { UserTableProps } from './types';
 
 /**
  * UserTable Component
@@ -13,9 +10,36 @@ interface UserTableProps {
  * 
  * @component
  * @example
- * <UserTable />
+ * <UserTable users={users} onAddKey={handleAddKey} />
  */
-const UserTable: React.FC<UserTableProps> = () => {
+const UserTable: React.FC<UserTableProps> = ({
+  users,
+  isLoading: _isLoading = false,
+  error: _error = null,
+  sortConfig: _sortConfig,
+  filterConfig: _filterConfig,
+  onSortChange: _onSortChange,
+  onFilterChange: _onFilterChange,
+  onSearchChange: _onSearchChange,
+  onAddKey: _onAddKey,
+  onEditKey: _onEditKey,
+  onRevokeKey: _onRevokeKey,
+  onDeleteKey: _onDeleteKey,
+  onDeleteUser: _onDeleteUser,
+  responsive: _responsive = true,
+  emptyStateMessage: _emptyStateMessage = 'No users found',
+  showSearch: _showSearch = true,
+  searchDebounceMs = 300,
+}) => {
+  // Runtime validation
+  React.useEffect(() => {
+    if (!Array.isArray(users)) {
+      console.error('UserTable: users prop must be an array');
+    }
+    if (searchDebounceMs < 0) {
+      console.error('UserTable: searchDebounceMs must be a positive number');
+    }
+  }, [users, searchDebounceMs]);
   return (
     <Box sx={{ p: 2 }}>
       <Typography variant="h5" gutterBottom>
@@ -29,3 +53,4 @@ const UserTable: React.FC<UserTableProps> = () => {
 };
 
 export default UserTable;
+export type { UserTableProps } from './types';
