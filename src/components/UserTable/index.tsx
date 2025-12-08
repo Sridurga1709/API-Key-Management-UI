@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   Box,
   Table,
@@ -15,7 +15,11 @@ import {
   useMediaQuery,
   CircularProgress,
   Alert,
+  TextField,
+  InputAdornment,
+  TableSortLabel,
 } from '@mui/material';
+import SearchIcon from '@mui/icons-material/Search';
 import { UserTableProps } from './types';
 import { KeyStatus } from '../../models';
 
@@ -91,12 +95,18 @@ const UserTable: React.FC<UserTableProps> = ({
   onDeleteUser: _onDeleteUser,
   responsive = true,
   emptyStateMessage = 'No users found',
-  showSearch: _showSearch = true,
+  showSearch = true,
   searchDebounceMs = 300,
 }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isTablet = useMediaQuery(theme.breakpoints.down('md'));
+
+  // Local state for sorting and filtering
+  const [sortField, setSortField] = useState<'username' | 'keyStatus' | 'expiry'>('username');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
 
   // Runtime validation
   React.useEffect(() => {
@@ -107,6 +117,83 @@ const UserTable: React.FC<UserTableProps> = ({
       console.error('UserTable: searchDebounceMs must be a positive number');
     }
   }, [users, searchDebounceMs]);
+
+  // Debounce search term
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
+      if (_onSearchChange) {
+        _onSearchChange(searchTerm);
+      }
+    }, searchDebounceMs);
+
+    return () => clearTimeout(timer);
+  }, [searchTerm, searchDebounceMs, _onSearchChange]);
+
+  // Handle sort change
+  const handleSortChange = useCallback((field: 'username' | 'keyStatus' | 'expiry') => {
+    const newDirection = sortField === field && sortDirection === 'asc' ? 'desc' : 'asc';
+    setSortField(field);
+    setSortDirection(newDirection);
+    
+    if (_onSortChange) {
+      _onSortChange({ field, direction: newDirection });
+    }
+  }, [sortField, sortDirection, _onSortChange]);
+
+  // Filter and sort users
+  const processedUsers = useMemo(() => {
+    let filtered = [...users];
+
+    // Apply search filter
+    if (debouncedSearchTerm) {
+      const searchLower = debouncedSearchTerm.toLowerCase();
+      filtered = filtered.filter((user) => {
+        // Search in username
+        if (user.username.toLowerCase().includes(searchLower)) {
+          return true;
+        }
+        // Search in status
+        if (user.apiKey && getStatusLabel(user.apiKey.status).toLowerCase().includes(searchLower)) {
+          return true;
+        }
+        // Search in permissions
+        if (user.apiKey && user.apiKey.permissions.some(p => p.toLowerCase().includes(searchLower))) {
+          return true;
+        }
+        return false;
+      });
+    }
+
+    // Apply sorting
+    filtered.sort((a, b) => {
+      let comparison = 0;
+
+      switch (sortField) {
+        case 'username':
+          comparison = a.username.localeCompare(b.username);
+          break;
+        case 'keyStatus':
+          {
+            const aStatus = a.apiKey?.status || 'zzz'; // Sort users without keys to the end
+            const bStatus = b.apiKey?.status || 'zzz';
+            comparison = aStatus.localeCompare(bStatus);
+          }
+          break;
+        case 'expiry':
+          {
+            const aExpiry = a.apiKey?.expiryDate ? new Date(a.apiKey.expiryDate).getTime() : 0;
+            const bExpiry = b.apiKey?.expiryDate ? new Date(b.apiKey.expiryDate).getTime() : 0;
+            comparison = aExpiry - bExpiry;
+          }
+          break;
+      }
+
+      return sortDirection === 'asc' ? comparison : -comparison;
+    });
+
+    return filtered;
+  }, [users, debouncedSearchTerm, sortField, sortDirection]);
 
   // Loading state
   if (isLoading) {
@@ -126,7 +213,7 @@ const UserTable: React.FC<UserTableProps> = ({
     );
   }
 
-  // Empty state
+  // Empty state - no users at all
   if (!users || users.length === 0) {
     return (
       <Box
@@ -145,8 +232,32 @@ const UserTable: React.FC<UserTableProps> = ({
     );
   }
 
+  // No results after filtering
+  const noResults = processedUsers.length === 0;
+
   return (
     <Box sx={{ width: '100%', overflow: 'hidden' }}>
+      {/* Search Bar */}
+      {showSearch && (
+        <Box sx={{ p: 2, pb: 0 }}>
+          <TextField
+            fullWidth
+            size="small"
+            placeholder="Search users, status, or permissions..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon />
+                </InputAdornment>
+              ),
+            }}
+            sx={{ maxWidth: isMobile ? '100%' : 400 }}
+          />
+        </Box>
+      )}
+
       <TableContainer
         component={Paper}
         sx={{
@@ -167,9 +278,16 @@ const UserTable: React.FC<UserTableProps> = ({
                   fontWeight: 'bold',
                   backgroundColor: theme.palette.background.paper,
                   minWidth: isMobile ? 100 : 150,
+                  cursor: 'pointer',
                 }}
               >
-                Username
+                <TableSortLabel
+                  active={sortField === 'username'}
+                  direction={sortField === 'username' ? sortDirection : 'asc'}
+                  onClick={() => handleSortChange('username')}
+                >
+                  Username
+                </TableSortLabel>
               </TableCell>
               {!isMobile && (
                 <TableCell
@@ -177,9 +295,16 @@ const UserTable: React.FC<UserTableProps> = ({
                     fontWeight: 'bold',
                     backgroundColor: theme.palette.background.paper,
                     minWidth: 120,
+                    cursor: 'pointer',
                   }}
                 >
-                  Key Status
+                  <TableSortLabel
+                    active={sortField === 'keyStatus'}
+                    direction={sortField === 'keyStatus' ? sortDirection : 'asc'}
+                    onClick={() => handleSortChange('keyStatus')}
+                  >
+                    Key Status
+                  </TableSortLabel>
                 </TableCell>
               )}
               {!isTablet && (
@@ -199,9 +324,16 @@ const UserTable: React.FC<UserTableProps> = ({
                     fontWeight: 'bold',
                     backgroundColor: theme.palette.background.paper,
                     minWidth: 120,
+                    cursor: 'pointer',
                   }}
                 >
-                  Expiry
+                  <TableSortLabel
+                    active={sortField === 'expiry'}
+                    direction={sortField === 'expiry' ? sortDirection : 'asc'}
+                    onClick={() => handleSortChange('expiry')}
+                  >
+                    Expiry
+                  </TableSortLabel>
                 </TableCell>
               )}
               <TableCell
@@ -216,7 +348,16 @@ const UserTable: React.FC<UserTableProps> = ({
             </TableRow>
           </TableHead>
           <TableBody>
-            {users.map((user) => (
+            {noResults ? (
+              <TableRow>
+                <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
+                  <Typography variant="body1" color="text.secondary">
+                    No results found for "{debouncedSearchTerm}"
+                  </Typography>
+                </TableCell>
+              </TableRow>
+            ) : (
+              processedUsers.map((user) => (
               <TableRow
                 key={user.id}
                 sx={{
@@ -322,7 +463,8 @@ const UserTable: React.FC<UserTableProps> = ({
                   </Typography>
                 </TableCell>
               </TableRow>
-            ))}
+              ))
+            )}
           </TableBody>
         </Table>
       </TableContainer>
